@@ -14,12 +14,22 @@ variable "storage_account_name" {
   type        = string
   default     = null
   description = "Optional custom storage account name. If null, a deterministic prefix with a random suffix is used."
+
+  validation {
+    condition     = var.storage_account_name == null || can(regex("^[a-z0-9]{3,24}$", var.storage_account_name))
+    error_message = "Storage account name must be 3-24 lowercase alphanumeric characters."
+  }
 }
 
 variable "account_replication_type" {
   type        = string
   default     = "LRS"
   description = "Replication type for the state storage account (LRS, ZRS, GRS, GZRS)."
+
+  validation {
+    condition     = contains(["LRS", "ZRS", "GRS", "GZRS"], var.account_replication_type)
+    error_message = "account_replication_type must be one of LRS, ZRS, GRS, or GZRS."
+  }
 }
 
 variable "github_organization" {

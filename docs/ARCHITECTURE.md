@@ -16,33 +16,30 @@ It addresses the fundamental requirements of secure cloud engineering:
 
 ```mermaid
 flowchart TD
-    subgraph GitHub["🐙 GitHub Actions Automation"]
+    subgraph GitHub["GitHub Actions Automation"]
         PR["Pull Request Job<br/>(dev-plan identity)"]
         DEV_APP["Dev Deployment Job<br/>(dev-apply identity)"]
         PROD_APP["Prod Deployment Gate<br/>(prod-apply identity)"]
         ADMIN["Bootstrap Admin<br/>(bootstrap-admin identity)"]
     end
 
-    subgraph Entra["🛡️ Microsoft Entra ID (OIDC Federation)"]
+    subgraph Entra["Microsoft Entra ID (OIDC Federation)"]
         APP_PLAN["App: dev-plan<br/>(Reader + Blob Contributor)"]
         APP_DEV["App: dev-apply<br/>(Dev RG Contributor + Blob Contributor)"]
         APP_PROD["App: prod-apply<br/>(Prod RG Contributor + Blob Contributor)"]
         APP_ADMIN["App: bootstrap-admin<br/>(Bootstrap RG Contributor)"]
     end
 
-    subgraph AzureState["💾 Azure Remote State Platform"]
+    subgraph AzureState["Azure Remote State Platform"]
         RG["Resource Group: rg-terraform-bootstrap"]
-        ST["Storage Account: sttfstate[suffix]<br/>TLS 1.2+, Versioning, Soft Delete"]
+        ST["Storage Account: sttfstate-(suffix)<br/>TLS 1.2+, Versioning, Soft Delete"]
         CONTAINER["Blob Container: tfstate (Private Access)"]
-        
-        subgraph StateBlobs["Key Isolation (.tfstate)"]
-            BOOT_STATE["bootstrap/terraform.tfstate"]
-            DEV_STATE["landing-zone/dev.terraform.tfstate"]
-            PROD_STATE["landing-zone/prod.terraform.tfstate"]
-        end
+        BOOT_STATE["bootstrap/terraform.tfstate"]
+        DEV_STATE["landing-zone/dev.terraform.tfstate"]
+        PROD_STATE["landing-zone/prod.terraform.tfstate"]
     end
 
-    subgraph PrivateNet["🔒 Optional Private Network Perimeter"]
+    subgraph PrivateNet["Optional Private Network Perimeter"]
         PE["Blob Private Endpoint (NIC)"]
         DNS["Private DNS: privatelink.blob.core.windows.net"]
         RUNNER["Self-Hosted Runner Subnet"]
@@ -58,8 +55,11 @@ flowchart TD
     APP_PROD -->|State Read/Write & Lease Lock| CONTAINER
     APP_ADMIN -->|Full Control| RG
 
+    RG --> ST
     ST --> CONTAINER
-    CONTAINER --> StateBlobs
+    CONTAINER --> BOOT_STATE
+    CONTAINER --> DEV_STATE
+    CONTAINER --> PROD_STATE
 
     RUNNER -.->|Private DNS Query| DNS
     RUNNER -.->|Private IP Traffic| PE
