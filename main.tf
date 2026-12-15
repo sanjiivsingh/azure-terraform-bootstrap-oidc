@@ -184,3 +184,10 @@ module "private_endpoint" {
   private_dns_zone_ids = var.enable_private_endpoint && var.management_vnet_id != null ? [module.private_dns[0].id] : []
   tags                 = var.tags
 }
+
+check "private_endpoint_prerequisites" {
+  assert {
+    condition     = !var.enable_private_endpoint || (var.management_vnet_id != null && var.private_endpoint_subnet_id != null)
+    error_message = "When enable_private_endpoint is true, both management_vnet_id and private_endpoint_subnet_id must be provided."
+  }
+}

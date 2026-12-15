@@ -30,33 +30,30 @@ Managing Terraform state and pipeline credentials across enterprise teams requir
 
 ```mermaid
 flowchart TD
-    subgraph GitHub["🐙 GitHub Actions Workflows"]
+    subgraph GitHub["GitHub Actions Workflows"]
         PR["Pull Request Check<br/>(dev-plan identity)"]
         DEV["Dev Deploy Pipeline<br/>(dev-apply identity)"]
         PROD["Prod Release Pipeline<br/>(prod-apply identity + Gate)"]
         BOOT["Bootstrap Management<br/>(bootstrap-admin identity)"]
     end
 
-    subgraph Entra["🛡️ Microsoft Entra ID (OIDC Federation)"]
+    subgraph Entra["Microsoft Entra ID (OIDC Federation)"]
         ID_PLAN["App / UAMI: dev-plan<br/>(Azure Reader)"]
         ID_DEV["App / UAMI: dev-apply<br/>(Dev RG Contributor)"]
         ID_PROD["App / UAMI: prod-apply<br/>(Prod RG Contributor)"]
         ID_ADMIN["App: bootstrap-admin<br/>(Bootstrap RG Contributor)"]
     end
 
-    subgraph AzureState["💾 Azure Remote State Platform"]
+    subgraph AzureState["Azure Remote State Platform"]
         RG["Resource Group: rg-terraform-bootstrap"]
-        ST["Storage Account: sttfstate[suffix]<br/>TLS 1.2+, Versioning, Soft Delete"]
+        ST["Storage Account: sttfstate-(suffix)<br/>TLS 1.2+, Versioning, Soft Delete"]
         CONTAINER["Private Blob Container: tfstate"]
-        
-        subgraph StateBlobs["Isolated State Keys"]
-            K_BOOT["bootstrap/terraform.tfstate"]
-            K_DEV["landing-zone/dev.terraform.tfstate"]
-            K_PROD["landing-zone/prod.terraform.tfstate"]
-        end
+        K_BOOT["bootstrap/terraform.tfstate"]
+        K_DEV["landing-zone/dev.terraform.tfstate"]
+        K_PROD["landing-zone/prod.terraform.tfstate"]
     end
 
-    subgraph PrivateLink["🔒 Optional Private Network Perimeter"]
+    subgraph PrivateLink["Optional Private Network Perimeter"]
         PE["Blob Private Endpoint (NIC)"]
         DNS["Private DNS: privatelink.blob.core.windows.net"]
         RUNNER["Self-Hosted Runner Subnet"]
@@ -72,8 +69,11 @@ flowchart TD
     ID_PROD -->|Read/Write State & Lease Lock| CONTAINER
     ID_ADMIN -->|Full Control| RG
 
+    RG --> ST
     ST --> CONTAINER
-    CONTAINER --> StateBlobs
+    CONTAINER --> K_BOOT
+    CONTAINER --> K_DEV
+    CONTAINER --> K_PROD
 
     RUNNER -.->|Private DNS Query| DNS
     RUNNER -.->|Private IP Traffic| PE
