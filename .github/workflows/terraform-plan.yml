@@ -70,7 +70,7 @@ jobs:
           ARM_USE_OIDC: "true"
 
       - name: Archive Plan Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: terraform-plan-${{ github.event.inputs.environment || 'bootstrap' }}-${{ github.sha }}
           path: |
